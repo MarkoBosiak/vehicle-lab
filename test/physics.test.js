@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { createVehicle } from '../src/vehicle/createVehicle.js';
+import { starterDesign } from '../src/vehicle/parts.js';
+import { config } from '../src/config.js';
+
+const require = createRequire(import.meta.url);
+const base = 'phaser/src/physics/matter-js/lib/';
+const Body = require(base + 'body/Body.js');
+const Bodies = require(base + 'factory/Bodies.js');
+const Engine = require(base + 'core/Engine.js');
+const Composite = require(base + 'body/Composite.js');
+const Constraint = require(base + 'constraint/Constraint.js');
+
+function makeSimulation() {
+  const engine = Engine.create({ gravity: { y: config.gravity }, positionIterations: 10, velocityIterations: 8 });
+  const add = object => { Composite.add(engine.world, object); return object; };
+  add(Bodies.rectangle(1700, 580, 3400, 80, { isStatic: true, friction: 0.9 }));
+  // The small adapter exposes the same Matter factories used by the real scene.
+  const scene = { matter: {
+    body: Body, bodies: Bodies, world: { add },
+    add: {
+      circle: (...args) => add(Bodies.circle(...args)),
+      constraint: (bodyA, bodyB, length, stiffness, options) => add(Constraint.create({ ...options, bodyA, bodyB, length, stiffness })),
+    },
+  } };
+  return { engine, vehicle: createVehicle(scene, starterDesign) };
+}
+
+test('idle buggy settles on the floor without spinning or launching itself', () => {
+  const { engine, vehicle } = makeSimulation();
+  for (let frame = 0; frame < 600; frame++) Engine.update(engine, 1000 / 60);
+  assert.ok(Math.abs(vehicle.chassis.position.x - config.spawn.x) < 2);
+  assert.ok(Math.abs(vehicle.chassis.angle) < 0.1);
+  assert.ok(vehicle.chassis.position.y > 460 && vehicle.chassis.position.y < 500);
+  for (const wheel of vehicle.wheels) assert.ok(wheel.position.y > 510 && wheel.position.y < 525);
+});
+
+test('powered wheels move the attached chassis forward', () => {
+  const { engine, vehicle } = makeSimulation();
+  for (let frame = 0; frame < 120; frame++) Engine.update(engine, 1000 / 60);
+  const startX = vehicle.chassis.position.x;
+  for (let frame = 0; frame < 180; frame++) {
+    for (const wheel of vehicle.wheels) Body.setAngularVelocity(wheel, 0.15);
+    Engine.update(engine, 1000 / 60);
+  }
+  assert.ok(vehicle.chassis.position.x > startX + 100);
+  assert.ok(Number.isFinite(vehicle.chassis.angle));
+});

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f3eb" />
+    <title>Vehicle Lab · Dust Valley</title>
+  </head>
+  <body>
+    <main>
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>VEHICLE <b>LAB</b><small>BUILD SOMETHING THAT MOVES.</small></span></div>
+        <span class="badge">SANDBOX / STARTER</span>
+      </header>
+      <section class="track-heading" aria-labelledby="track-title">
+        <div><p class="eyebrow">TEST TRACK 01</p><h1 id="track-title">Dust Valley<span>.</span></h1></div>
+        <nav aria-label="Game actions">
+          <div class="mode-switch"><button id="drive" aria-pressed="true">Drive</button><button id="workshop" aria-pressed="false">Workshop</button></div>
+          <button id="reset">Reset track</button>
+        </nav>
+      </section>
+      <section class="game-shell" aria-label="Game screen">
+        <div id="game" tabindex="0" role="application" aria-label="Vehicle Lab. Drive with A and D or arrow keys. R resets. Escape releases focus."></div>
+        <div class="control-bar"><span><kbd>A</kbd><kbd>D</kbd> Drive <small>or arrow keys</small></span><span><kbd>Space</kbd> Brake</span><span><kbd>R</kbd> Reset</span><span class="track-note">MAKE IT. TEST IT. TRY AGAIN.</span></div>
+      </section>
+      <footer><p id="status" role="status">Take the buggy for a test drive, or open your workshop.</p><span>YOUR NEXT GREAT INVENTION STARTS HERE.</span></footer>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
