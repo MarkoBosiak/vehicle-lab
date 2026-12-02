@@ -11,15 +11,22 @@ export class DriveScene extends Phaser.Scene {
   preload() { loadVehicleArt(this); }
 
   create() {
-    this.add.image(config.width / 2, config.height / 2, 'desert-background')
-      .setDisplaySize(config.width, config.height).setScrollFactor(0);
+    const background = this.add.image(0, 0, 'desert-background').setScrollFactor(0);
+    // Keep the same visible world height on any window size, without stretching physics.
+    const resize = ({ width, height }) => {
+      const zoom = height / config.height;
+      this.cameras.main.setZoom(zoom);
+      background.setPosition(width / 2, height / 2).setDisplaySize(width / zoom, height / zoom);
+    };
+    resize(this.scale.gameSize);
+    this.scale.on('resize', resize);
+    this.events.once('shutdown', () => this.scale.off('resize', resize));
     createTestTrack(this);
     this.vehicle = createVehicle(this, this.registry.get('design') ?? starterDesign);
     this.art = createVehicleArt(this, this.vehicle);
     this.keys = this.input.keyboard.addKeys({ left: 'A', right: 'D', arrowLeft: 'LEFT', arrowRight: 'RIGHT', brake: 'SPACE', reset: 'R' }, false);
     this.input.keyboard.on('keydown-R', () => this.scene.restart());
     this.cameras.main.setBounds(0, -240, trackWidth, 840);
-    this.cameras.main.setZoom(1.2);
     updateVehicleArt(this.art, this.vehicle);
   }
 

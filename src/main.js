@@ -11,7 +11,7 @@ const game = new Phaser.Game({
   height: config.height,
   backgroundColor: '#e8eee6',
   physics: { default: 'matter', matter: { gravity: { y: config.gravity }, enableSleeping: false, positionIterations: 10, velocityIterations: 8 } },
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scale: { mode: Phaser.Scale.RESIZE },
   scene: [DriveScene, WorkshopScene],
 });
 
