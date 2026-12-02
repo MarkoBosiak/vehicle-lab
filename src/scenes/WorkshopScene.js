@@ -9,6 +9,8 @@ export class WorkshopScene extends Phaser.Scene {
   create() {
     this.cameras.main.setBackgroundColor('#eee8da');
     this.design = (this.registry.get('design') ?? starterDesign).map(part => ({ ...part }));
+    this.undoStack = [];
+    this.redoStack = [];
     this.selectedType = 'frame';
     const grid = this.add.graphics();
     this.art = this.add.graphics();
@@ -25,8 +27,10 @@ export class WorkshopScene extends Phaser.Scene {
       }).setOrigin(0, 0).setDepth(2).setInteractive({ useHandCursor: true });
       button.on('pointerdown', (_pointer, _localX, _localY, event) => {
         event.stopPropagation();
-        this.selectedType = type;
-        this.updateControls();
+        if (['frame', 'wheel', 'erase'].includes(type)) {
+          this.selectedType = type;
+          this.updateControls();
+        }
       });
       button.setData('type', type);
       return button;
@@ -36,14 +40,15 @@ export class WorkshopScene extends Phaser.Scene {
       makeButton('wheel', 120, 'Wheel'),
       makeButton('erase', 220, 'Erase'),
     ];
+    this.undoButton = makeButton('undo', 420, 'Undo');
+    this.undoButton.on('pointerdown', () => this.undo());
+    this.redoButton = makeButton('redo', 520, 'Redo');
+    this.redoButton.on('pointerdown', () => this.redo());
     const clearButton = makeButton('clear', 320, 'Clear');
     clearButton.on('pointerdown', (_pointer, _localX, _localY, event) => {
       event.stopPropagation();
       this.selectedType = 'frame';
-      this.design = starterDesign.map(part => ({ ...part }));
-      this.registry.set('design', this.design.map(part => ({ ...part })));
-      this.drawDesign();
-      this.updateControls();
+      this.applyDesign(starterDesign);
     });
 
     const resize = ({ width, height }) => {
@@ -68,6 +73,37 @@ export class WorkshopScene extends Phaser.Scene {
       button.setBackgroundColor(button.getData('type') === this.selectedType ? '#e9bd50' : '#fff9e9');
     });
     this.message.setText(`Selected: ${this.selectedType} | Parts: ${this.design.length} | Cost: ${designCost(this.design)} / ${config.budget}`);
+    this.undoButton.setAlpha(this.undoStack.length ? 1 : 0.5);
+    this.redoButton.setAlpha(this.redoStack.length ? 1 : 0.5);
+  }
+
+  applyDesign(design) {
+    if (JSON.stringify(this.design) === JSON.stringify(design)) return;
+    this.undoStack.push(this.design.map(part => ({ ...part })));
+    if (this.undoStack.length > 50) this.undoStack.shift();
+    this.redoStack = [];
+    this.design = design.map(part => ({ ...part }));
+    this.registry.set('design', this.design.map(part => ({ ...part })));
+    this.drawDesign();
+    this.updateControls();
+  }
+
+  undo() {
+    if (!this.undoStack.length) return;
+    this.redoStack.push(this.design.map(part => ({ ...part })));
+    this.design = this.undoStack.pop();
+    this.registry.set('design', this.design.map(part => ({ ...part })));
+    this.drawDesign();
+    this.updateControls();
+  }
+
+  redo() {
+    if (!this.redoStack.length) return;
+    this.undoStack.push(this.design.map(part => ({ ...part })));
+    this.design = this.redoStack.pop();
+    this.registry.set('design', this.design.map(part => ({ ...part })));
+    this.drawDesign();
+    this.updateControls();
   }
 
   placePart(pointer) {
@@ -84,10 +120,7 @@ export class WorkshopScene extends Phaser.Scene {
         this.message.setText(`Cannot erase that part: ${error}`);
         return;
       }
-      this.design = nextDesign;
-      this.registry.set('design', this.design.map(part => ({ ...part })));
-      this.drawDesign();
-      this.updateControls();
+      this.applyDesign(nextDesign);
       return;
     }
     const candidate = { type: this.selectedType, x, y, rotation: 0 };
@@ -101,10 +134,7 @@ export class WorkshopScene extends Phaser.Scene {
       this.message.setText(error ?? 'That part would exceed the budget.');
       return;
     }
-    this.design = nextDesign;
-    this.registry.set('design', this.design.map(part => ({ ...part })));
-    this.drawDesign();
-    this.updateControls();
+    this.applyDesign(nextDesign);
   }
 
   drawDesign() {
