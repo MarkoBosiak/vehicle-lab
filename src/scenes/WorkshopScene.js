@@ -1,19 +1,93 @@
 import Phaser from 'phaser';
 import { config } from '../config.js';
+import { parts, starterDesign } from '../vehicle/parts.js';
+import { designCost, validateDesign } from '../vehicle/design.js';
 
 // Workshop scaffold. Keep editable designs as plain data.
 export class WorkshopScene extends Phaser.Scene {
   constructor() { super('Workshop'); }
   create() {
     this.cameras.main.setBackgroundColor('#eee8da');
+    this.design = (this.registry.get('design') ?? starterDesign).map(part => ({ ...part }));
+    this.selectedType = 'frame';
     const grid = this.add.graphics();
+    this.art = this.add.graphics();
+    this.origin = { x: 0, y: 0 };
+    this.message = this.add.text(20, 72, '', {
+      color: '#263f36', fontFamily: 'system-ui, sans-serif', fontSize: '15px',
+      backgroundColor: '#fff9e9', padding: { x: 10, y: 7 },
+    }).setDepth(2);
+
+    const makeButton = (type, x, label) => {
+      const button = this.add.text(x, 20, label, {
+        color: '#263f36', fontFamily: 'system-ui, sans-serif', fontSize: '15px',
+        fontStyle: 'bold', backgroundColor: '#fff9e9', padding: { x: 14, y: 10 },
+      }).setOrigin(0, 0).setDepth(2).setInteractive({ useHandCursor: true });
+      button.on('pointerdown', (_pointer, _localX, _localY, event) => {
+        event.stopPropagation();
+        this.selectedType = type;
+        this.updateControls();
+      });
+      button.setData('type', type);
+      return button;
+    };
+    this.buttons = [makeButton('frame', 20, 'Frame'), makeButton('wheel', 120, 'Wheel')];
+
     const resize = ({ width, height }) => {
       grid.clear().lineStyle(1, 0xd8d1c0);
       for (let x = 0; x < width; x += config.gridSize) grid.lineBetween(x, 0, x, height);
       for (let y = 0; y < height; y += config.gridSize) grid.lineBetween(0, y, width, y);
+      this.origin = { x: Math.round(width / 2 / config.gridSize) * config.gridSize, y: Math.round(height / 2 / config.gridSize) * config.gridSize };
+      this.drawDesign();
     };
     resize(this.scale.gameSize);
     this.scale.on('resize', resize);
     this.events.once('shutdown', () => this.scale.off('resize', resize));
+    this.placeHandler = pointer => this.placePart(pointer);
+    this.input.on('pointerdown', this.placeHandler);
+    this.events.once('shutdown', () => this.input.off('pointerdown', this.placeHandler));
+    this.updateControls();
+    this.drawDesign();
+  }
+
+  updateControls() {
+    this.buttons.forEach(button => {
+      button.setBackgroundColor(button.getData('type') === this.selectedType ? '#e9bd50' : '#fff9e9');
+    });
+    this.message.setText(`Selected: ${this.selectedType} | Parts: ${this.design.length} | Cost: ${designCost(this.design)} / ${config.budget}`);
+  }
+
+  placePart(pointer) {
+    const x = Math.round((pointer.worldX - this.origin.x) / config.gridSize);
+    const y = Math.round((pointer.worldY - this.origin.y) / config.gridSize);
+    const candidate = { type: this.selectedType, x, y, rotation: 0 };
+    if (this.design.some(part => part.x === x && part.y === y)) {
+      this.message.setText('That grid cell is already occupied.');
+      return;
+    }
+    const nextDesign = [...this.design, candidate];
+    const error = validateDesign(nextDesign);
+    if (error || designCost(nextDesign) > config.budget) {
+      this.message.setText(error ?? 'That part would exceed the budget.');
+      return;
+    }
+    this.design = nextDesign;
+    this.registry.set('design', this.design.map(part => ({ ...part })));
+    this.drawDesign();
+    this.updateControls();
+  }
+
+  drawDesign() {
+    if (!this.art || !this.origin) return;
+    this.art.clear();
+    for (const part of this.design) {
+      const x = this.origin.x + part.x * config.gridSize;
+      const y = this.origin.y + part.y * config.gridSize;
+      if (part.type === 'wheel') {
+        this.art.fillStyle(parts.wheel.color).fillCircle(x, y, config.wheelRadius);
+      } else {
+        this.art.fillStyle(parts.frame.color).fillRect(x - config.gridSize / 2 + 2, y - config.gridSize / 2 + 2, config.gridSize - 4, config.gridSize - 4);
+      }
+    }
   }
 }
