@@ -31,7 +31,20 @@ export class WorkshopScene extends Phaser.Scene {
       button.setData('type', type);
       return button;
     };
-    this.buttons = [makeButton('frame', 20, 'Frame'), makeButton('wheel', 120, 'Wheel')];
+    this.buttons = [
+      makeButton('frame', 20, 'Frame'),
+      makeButton('wheel', 120, 'Wheel'),
+      makeButton('erase', 220, 'Erase'),
+    ];
+    const clearButton = makeButton('clear', 320, 'Clear');
+    clearButton.on('pointerdown', (_pointer, _localX, _localY, event) => {
+      event.stopPropagation();
+      this.selectedType = 'frame';
+      this.design = starterDesign.map(part => ({ ...part }));
+      this.registry.set('design', this.design.map(part => ({ ...part })));
+      this.drawDesign();
+      this.updateControls();
+    });
 
     const resize = ({ width, height }) => {
       grid.clear().lineStyle(1, 0xd8d1c0);
@@ -60,6 +73,23 @@ export class WorkshopScene extends Phaser.Scene {
   placePart(pointer) {
     const x = Math.round((pointer.worldX - this.origin.x) / config.gridSize);
     const y = Math.round((pointer.worldY - this.origin.y) / config.gridSize);
+    if (this.selectedType === 'erase') {
+      const nextDesign = this.design.filter(part => part.x !== x || part.y !== y);
+      if (nextDesign.length === this.design.length) {
+        this.message.setText('There is no part to erase in that cell.');
+        return;
+      }
+      const error = validateDesign(nextDesign);
+      if (error) {
+        this.message.setText(`Cannot erase that part: ${error}`);
+        return;
+      }
+      this.design = nextDesign;
+      this.registry.set('design', this.design.map(part => ({ ...part })));
+      this.drawDesign();
+      this.updateControls();
+      return;
+    }
     const candidate = { type: this.selectedType, x, y, rotation: 0 };
     if (this.design.some(part => part.x === x && part.y === y)) {
       this.message.setText('That grid cell is already occupied.');
