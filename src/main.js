@@ -18,6 +18,9 @@ const game = new Phaser.Game({
 let activeScene = 'Drive';
 
 function switchScene(key) {
+  // Return keyboard input to the game: Space must brake, not click a focused tab.
+  document.querySelector('#game').focus({ preventScroll: true });
+  if (key === activeScene) return;
   game.scene.stop(activeScene);
   game.scene.start(key);
   activeScene = key;
@@ -32,7 +35,6 @@ function switchScene(key) {
 
 document.querySelector('#drive').onclick = () => switchScene('Drive');
 document.querySelector('#workshop').onclick = () => switchScene('Workshop');
-document.querySelector('#reset').onclick = () => switchScene(activeScene);
 // Prevent page scrolling while driving, but preserve normal keyboard navigation elsewhere.
 document.querySelector('#game').addEventListener('keydown', event => {
   if (['ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();

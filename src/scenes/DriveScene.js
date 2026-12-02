@@ -25,13 +25,13 @@ export class DriveScene extends Phaser.Scene {
     this.vehicle = createVehicle(this, this.registry.get('design') ?? starterDesign);
     this.art = createVehicleArt(this, this.vehicle);
     this.keys = this.input.keyboard.addKeys({ left: 'A', right: 'D', arrowLeft: 'LEFT', arrowRight: 'RIGHT', brake: 'SPACE', reset: 'R' }, false);
-    this.input.keyboard.on('keydown-R', () => this.scene.restart());
     this.cameras.main.setBounds(0, -240, trackWidth, 840);
     updateVehicleArt(this.art, this.vehicle);
   }
 
   update(_time, delta) {
     const { Body } = Phaser.Physics.Matter.Matter;
+    if (Phaser.Input.Keyboard.JustDown(this.keys.reset)) { this.scene.restart(); return; }
     const { chassis, wheels } = this.vehicle;
     const direction = Number(this.keys.right.isDown || this.keys.arrowRight.isDown)
       - Number(this.keys.left.isDown || this.keys.arrowLeft.isDown);
@@ -42,8 +42,7 @@ export class DriveScene extends Phaser.Scene {
         -config.maxWheelSpeed, config.maxWheelSpeed,
       ));
     }
-    if (chassis.position.y > 1100) { this.scene.restart(); return; }
-    this.cameras.main.centerOn(chassis.position.x + 180, 350);
+    this.cameras.main.centerOn(chassis.position.x + 180, Math.min(350, chassis.position.y - 100));
     updateVehicleArt(this.art, this.vehicle);
   }
 }
