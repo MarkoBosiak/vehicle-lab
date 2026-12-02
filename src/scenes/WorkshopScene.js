@@ -13,13 +13,13 @@ export class WorkshopScene extends Phaser.Scene {
     const grid = this.add.graphics();
     this.art = this.add.graphics();
     this.origin = { x: 0, y: 0 };
-    this.message = this.add.text(20, 72, '', {
+    this.message = this.add.text(20, 122, '', {
       color: '#263f36', fontFamily: 'system-ui, sans-serif', fontSize: '15px',
       backgroundColor: '#fff9e9', padding: { x: 10, y: 7 },
     }).setDepth(2);
 
     const makeButton = (type, x, label) => {
-      const button = this.add.text(x, 20, label, {
+      const button = this.add.text(x, 70, label, {
         color: '#263f36', fontFamily: 'system-ui, sans-serif', fontSize: '15px',
         fontStyle: 'bold', backgroundColor: '#fff9e9', padding: { x: 14, y: 10 },
       }).setOrigin(0, 0).setDepth(2).setInteractive({ useHandCursor: true });
