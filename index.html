@@ -12,6 +12,10 @@
       <button id="drive" aria-pressed="true">Drive</button>
       <button id="workshop" aria-pressed="false">Workshop</button>
     </nav>
+    <div id="booster-energy" role="status" aria-label="Booster energy" hidden>
+      <span id="booster-energy-label">Booster energy: 0%</span>
+      <div class="booster-energy-track"><div id="booster-energy-fill"></div></div>
+    </div>
     <p class="controls">A / D · Drive &nbsp; Space · Brake &nbsp; R · Reset</p>
     <p id="status" class="sr-only" role="status">Test drive</p>
     <script type="module" src="/src/main.js"></script>

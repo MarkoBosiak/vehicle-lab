@@ -10,5 +10,9 @@ button[aria-pressed="true"] { background: #e9bd50; }
 button:focus-visible { outline: 3px solid #b46a3c; outline-offset: 2px; }
 #game:focus-visible { outline: none; }
 .controls { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left)); margin: 0; padding: 8px 12px; border-radius: 6px; background: #fff9e9cf; font-size: 12px; pointer-events: none; }
+#booster-energy { position: fixed; z-index: 3; left: max(16px, env(safe-area-inset-left)); bottom: max(64px, calc(env(safe-area-inset-bottom) + 50px)); width: 240px; padding: 9px 10px; border: 2px solid #263f36; border-radius: 8px; background: #fff9e9ed; box-shadow: 0 3px 12px #50391b35; font-size: 13px; font-weight: 700; }
+#booster-energy[hidden] { display: none; }
+.booster-energy-track { height: 18px; margin-top: 6px; overflow: hidden; border: 1px solid #263f36; border-radius: 5px; background: #ded8cb; }
+#booster-energy-fill { width: 0; height: 100%; background: #fe795d; transition: width 100ms linear; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 500px) { button { padding: 10px 12px; } .controls { font-size: 11px; } }

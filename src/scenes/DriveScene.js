@@ -26,15 +26,12 @@ export class DriveScene extends Phaser.Scene {
     this.art = createVehicleArt(this, this.vehicle);
     this.keys = this.input.keyboard.addKeys({ left: 'A', right: 'D', arrowLeft: 'LEFT', arrowRight: 'RIGHT', brake: 'SPACE', boost: 'SHIFT', reset: 'R' }, false);
     this.boosterCharge = this.vehicle.boosterOffsets.length ? config.boosterPower : 0;
-    this.boosterMeter = this.add.graphics().setScrollFactor(0).setDepth(10);
-    this.boosterLabel = this.add.text(0, 0, '', { color: '#263f36', fontFamily: 'system-ui, sans-serif', fontSize: '13px', backgroundColor: '#fff9e9', padding: { x: 8, y: 5 } }).setScrollFactor(0).setDepth(10);
+    this.boosterMeter = document.querySelector('#booster-energy');
+    this.boosterLabel = document.querySelector('#booster-energy-label');
+    this.boosterFill = document.querySelector('#booster-energy-fill');
+    this.boosterMeter.hidden = false;
     this.drawBoosterMeter();
-    const meterResize = ({ height }) => {
-      this.boosterMeterPosition = { x: 16, y: height - 110 };
-      this.drawBoosterMeter();
-    };
-    this.scale.on('resize', meterResize);
-    this.events.once('shutdown', () => this.scale.off('resize', meterResize));
+    this.events.once('shutdown', () => { this.boosterMeter.hidden = true; });
     this.cameras.main.setBounds(0, -240, trackWidth, 840);
     updateVehicleArt(this.art, this.vehicle);
   }
@@ -64,14 +61,9 @@ export class DriveScene extends Phaser.Scene {
 
   drawBoosterMeter() {
     if (!this.boosterMeter) return;
-    const x = this.boosterMeterPosition?.x ?? 16;
-    const y = this.boosterMeterPosition?.y ?? this.scale.height - 110;
-    const width = 240, height = 24;
     const ratio = Phaser.Math.Clamp(this.boosterCharge / config.boosterPower, 0, 1);
-    this.boosterMeter.clear().fillStyle(0xffffff, 0.85).fillRoundedRect(x, y, width, height, 5)
-      .lineStyle(2, 0x263f36).strokeRoundedRect(x, y, width, height, 5);
-    if (ratio > 0) this.boosterMeter.fillStyle(0xfe795d).fillRoundedRect(x + 3, y + 3, (width - 6) * ratio, height - 6, 3);
     const energy = Math.round(ratio * 100);
-    this.boosterLabel.setPosition(x, y - 30).setText(this.vehicle.boosterOffsets.length ? `Booster energy: ${energy}%` : 'No booster installed');
+    this.boosterLabel.textContent = `Booster energy: ${energy}%`;
+    this.boosterFill.style.width = `${energy}%`;
   }
 }
