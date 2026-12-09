@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { config } from '../config.js';
 import { parts, starterDesign } from '../vehicle/parts.js';
-import { designCost, validateDesign } from '../vehicle/design.js';
+import { designCost } from '../vehicle/design.js';
 
 // Workshop scaffold. Keep editable designs as plain data.
 export class WorkshopScene extends Phaser.Scene {
@@ -48,7 +48,7 @@ export class WorkshopScene extends Phaser.Scene {
     clearButton.on('pointerdown', (_pointer, _localX, _localY, event) => {
       event.stopPropagation();
       this.selectedType = 'frame';
-      this.applyDesign(starterDesign);
+      this.applyDesign([]);
     });
 
     const resize = ({ width, height }) => {
@@ -115,11 +115,6 @@ export class WorkshopScene extends Phaser.Scene {
         this.message.setText('There is no part to erase in that cell.');
         return;
       }
-      const error = validateDesign(nextDesign);
-      if (error) {
-        this.message.setText(`Cannot erase that part: ${error}`);
-        return;
-      }
       this.applyDesign(nextDesign);
       return;
     }
@@ -129,9 +124,12 @@ export class WorkshopScene extends Phaser.Scene {
       return;
     }
     const nextDesign = [...this.design, candidate];
-    const error = validateDesign(nextDesign);
-    if (error || designCost(nextDesign) > config.budget) {
-      this.message.setText(error ?? 'That part would exceed the budget.');
+    if (nextDesign.length > 60 || Math.abs(x) > 12 || Math.abs(y) > 8) {
+      this.message.setText('Parts must fit within the workshop grid and 60 part limit.');
+      return;
+    }
+    if (designCost(nextDesign) > config.budget) {
+      this.message.setText('That part would exceed the budget.');
       return;
     }
     this.applyDesign(nextDesign);

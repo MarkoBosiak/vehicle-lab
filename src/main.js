@@ -3,6 +3,7 @@ import './style.css';
 import { config } from './config.js';
 import { DriveScene } from './scenes/DriveScene.js';
 import { WorkshopScene } from './scenes/WorkshopScene.js';
+import { validateDesign } from './vehicle/design.js';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -21,6 +22,13 @@ function switchScene(key) {
   // Return keyboard input to the game: Space must brake, not click a focused tab.
   document.querySelector('#game').focus({ preventScroll: true });
   if (key === activeScene) return;
+  if (key === 'Drive') {
+    const error = validateDesign(game.registry.get('design') ?? undefined);
+    if (error) {
+      document.querySelector('#status').textContent = `Cannot drive yet: ${error}`;
+      return;
+    }
+  }
   game.scene.stop(activeScene);
   game.scene.start(key);
   activeScene = key;
