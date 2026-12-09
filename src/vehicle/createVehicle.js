@@ -33,5 +33,9 @@ export function createVehicle(scene, design, origin = config.spawn) {
     });
     return wheel;
   });
-  return { chassis, wheels, blockOffsets };
+  const boosterOffsets = design.filter(part => part.type === 'booster').map(part => ({
+    x: part.x * config.gridSize - (chassis.position.x - origin.x),
+    y: part.y * config.gridSize - (chassis.position.y - origin.y),
+  }));
+  return { chassis, wheels, blockOffsets, boosterOffsets };
 }

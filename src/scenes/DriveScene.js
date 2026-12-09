@@ -24,7 +24,17 @@ export class DriveScene extends Phaser.Scene {
     createTestTrack(this);
     this.vehicle = createVehicle(this, this.registry.get('design') ?? starterDesign);
     this.art = createVehicleArt(this, this.vehicle);
-    this.keys = this.input.keyboard.addKeys({ left: 'A', right: 'D', arrowLeft: 'LEFT', arrowRight: 'RIGHT', brake: 'SPACE', reset: 'R' }, false);
+    this.keys = this.input.keyboard.addKeys({ left: 'A', right: 'D', arrowLeft: 'LEFT', arrowRight: 'RIGHT', brake: 'SPACE', boost: 'SHIFT', reset: 'R' }, false);
+    this.boosterCharge = this.vehicle.boosterOffsets.length ? config.boosterPower : 0;
+    this.boosterMeter = this.add.graphics().setScrollFactor(0).setDepth(10);
+    this.boosterLabel = this.add.text(0, 0, '', { color: '#263f36', fontFamily: 'system-ui, sans-serif', fontSize: '13px', backgroundColor: '#fff9e9', padding: { x: 8, y: 5 } }).setScrollFactor(0).setDepth(10);
+    this.drawBoosterMeter();
+    const meterResize = ({ width, height }) => {
+      this.boosterMeterPosition = { x: width - 224, y: height - 48 };
+      this.drawBoosterMeter();
+    };
+    this.scale.on('resize', meterResize);
+    this.events.once('shutdown', () => this.scale.off('resize', meterResize));
     this.cameras.main.setBounds(0, -240, trackWidth, 840);
     updateVehicleArt(this.art, this.vehicle);
   }
@@ -42,7 +52,25 @@ export class DriveScene extends Phaser.Scene {
         -config.maxWheelSpeed, config.maxWheelSpeed,
       ));
     }
+    if (this.keys.boost.isDown && this.boosterCharge > 0) {
+      const boostDirection = direction || (chassis.velocity.x < 0 ? -1 : 1);
+      chassis.force.x += boostDirection * config.boosterForce;
+      this.boosterCharge = Math.max(0, this.boosterCharge - delta / 1000);
+      this.drawBoosterMeter();
+    }
     this.cameras.main.centerOn(chassis.position.x + 180, Math.min(350, chassis.position.y - 100));
     updateVehicleArt(this.art, this.vehicle);
+  }
+
+  drawBoosterMeter() {
+    if (!this.boosterMeter) return;
+    const x = this.boosterMeterPosition?.x ?? this.scale.width - 224;
+    const y = this.boosterMeterPosition?.y ?? this.scale.height - 48;
+    const width = 200, height = 18;
+    const ratio = this.boosterCharge / config.boosterPower;
+    this.boosterMeter.clear().fillStyle(0xffffff, 0.85).fillRoundedRect(x, y, width, height, 5)
+      .lineStyle(2, 0x263f36).strokeRoundedRect(x, y, width, height, 5);
+    if (ratio > 0) this.boosterMeter.fillStyle(0xfe795d).fillRoundedRect(x + 3, y + 3, (width - 6) * ratio, height - 6, 3);
+    this.boosterLabel.setPosition(x, y - 28).setText(this.vehicle.boosterOffsets.length ? `Booster power: ${this.boosterCharge.toFixed(1)}s` : 'No booster installed');
   }
 }

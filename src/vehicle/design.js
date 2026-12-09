@@ -11,7 +11,7 @@ export function validateDesign(design) {
   }
   const cells = new Set();
   for (const part of design) {
-    if (!part || !['frame', 'wheel'].includes(part.type)) return 'Only frames and wheels work in the starter.';
+    if (!part || !['frame', 'wheel', 'booster'].includes(part.type)) return 'Only frames, wheels and boosters work in the starter.';
     if (!Number.isInteger(part.x) || !Number.isInteger(part.y) || Math.abs(part.x) > 12 || Math.abs(part.y) > 8) return 'Parts must use grid coordinates within the workshop.';
     if (part.rotation !== undefined && part.rotation !== 0) return 'This part does not support rotation yet.';
     const key = `${part.x},${part.y}`;
@@ -36,6 +36,9 @@ export function validateDesign(design) {
   if (connected.size !== frames.length) return 'Connect every frame edge-to-edge.';
   for (const wheel of design.filter(part => part.type === 'wheel')) {
     if (!frames.some(frame => frame.x === wheel.x && frame.y === wheel.y - 1)) return 'Place each wheel one cell below a frame.';
+  }
+  for (const booster of design.filter(part => part.type === 'booster')) {
+    if (!frames.some(frame => Math.abs(frame.x - booster.x) + Math.abs(frame.y - booster.y) === 1)) return 'Attach each booster next to a frame.';
   }
   return null;
 }

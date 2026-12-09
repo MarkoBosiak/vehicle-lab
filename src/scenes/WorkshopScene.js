@@ -27,7 +27,7 @@ export class WorkshopScene extends Phaser.Scene {
       }).setOrigin(0, 0).setDepth(2).setInteractive({ useHandCursor: true });
       button.on('pointerdown', (_pointer, _localX, _localY, event) => {
         event.stopPropagation();
-        if (['frame', 'wheel', 'erase'].includes(type)) {
+        if (['frame', 'wheel', 'erase', 'booster'].includes(type)) {
           this.selectedType = type;
           this.updateControls();
         }
@@ -39,6 +39,7 @@ export class WorkshopScene extends Phaser.Scene {
       makeButton('frame', 20, 'Frame'),
       makeButton('wheel', 120, 'Wheel'),
       makeButton('erase', 220, 'Erase'),
+      makeButton('booster', 620, 'Booster'),
     ];
     this.undoButton = makeButton('undo', 420, 'Undo');
     this.undoButton.on('pointerdown', () => this.undo());
@@ -143,6 +144,8 @@ export class WorkshopScene extends Phaser.Scene {
       const y = this.origin.y + part.y * config.gridSize;
       if (part.type === 'wheel') {
         this.art.fillStyle(parts.wheel.color).fillCircle(x, y, config.wheelRadius);
+      } else if (part.type === 'booster') {
+        this.art.fillStyle(parts.booster.color).fillRect(x - config.gridSize * 0.32, y - config.gridSize * 0.2, config.gridSize * 0.64, config.gridSize * 0.4);
       } else {
         this.art.fillStyle(parts.frame.color).fillRect(x - config.gridSize / 2 + 2, y - config.gridSize / 2 + 2, config.gridSize - 4, config.gridSize - 4);
       }

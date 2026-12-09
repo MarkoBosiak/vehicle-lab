@@ -17,3 +17,8 @@ test('rejects overlaps, malformed data and features not implemented yet', () => 
   assert.ok(validateDesign([...starterDesign, starterDesign[0]]));
   assert.ok(validateDesign([{ type: 'booster', x: 0, y: 0 }]));
 });
+test('allows a booster attached beside a frame', () => {
+  const design = [...starterDesign, { type: 'booster', x: 0, y: -1 }];
+  assert.equal(validateDesign(design), null);
+  assert.equal(designCost(design), 170);
+});
