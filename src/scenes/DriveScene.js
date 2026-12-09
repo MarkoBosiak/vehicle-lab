@@ -30,7 +30,7 @@ export class DriveScene extends Phaser.Scene {
     this.boosterLabel = this.add.text(0, 0, '', { color: '#263f36', fontFamily: 'system-ui, sans-serif', fontSize: '13px', backgroundColor: '#fff9e9', padding: { x: 8, y: 5 } }).setScrollFactor(0).setDepth(10);
     this.drawBoosterMeter();
     const meterResize = ({ width, height }) => {
-      this.boosterMeterPosition = { x: width - 224, y: height - 48 };
+      this.boosterMeterPosition = { x: width - 260, y: height - 54 };
       this.drawBoosterMeter();
     };
     this.scale.on('resize', meterResize);
@@ -64,13 +64,14 @@ export class DriveScene extends Phaser.Scene {
 
   drawBoosterMeter() {
     if (!this.boosterMeter) return;
-    const x = this.boosterMeterPosition?.x ?? this.scale.width - 224;
-    const y = this.boosterMeterPosition?.y ?? this.scale.height - 48;
-    const width = 200, height = 18;
-    const ratio = this.boosterCharge / config.boosterPower;
+    const x = this.boosterMeterPosition?.x ?? this.scale.width - 260;
+    const y = this.boosterMeterPosition?.y ?? this.scale.height - 54;
+    const width = 240, height = 24;
+    const ratio = Phaser.Math.Clamp(this.boosterCharge / config.boosterPower, 0, 1);
     this.boosterMeter.clear().fillStyle(0xffffff, 0.85).fillRoundedRect(x, y, width, height, 5)
       .lineStyle(2, 0x263f36).strokeRoundedRect(x, y, width, height, 5);
     if (ratio > 0) this.boosterMeter.fillStyle(0xfe795d).fillRoundedRect(x + 3, y + 3, (width - 6) * ratio, height - 6, 3);
-    this.boosterLabel.setPosition(x, y - 28).setText(this.vehicle.boosterOffsets.length ? `Booster power: ${this.boosterCharge.toFixed(1)}s` : 'No booster installed');
+    const energy = Math.round(ratio * 100);
+    this.boosterLabel.setPosition(x, y - 30).setText(this.vehicle.boosterOffsets.length ? `Booster energy: ${energy}%` : 'No booster installed');
   }
 }
