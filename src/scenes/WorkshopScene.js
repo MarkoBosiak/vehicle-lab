@@ -6,6 +6,7 @@ import { designCost } from '../vehicle/design.js';
 // Workshop scaffold. Keep editable designs as plain data.
 export class WorkshopScene extends Phaser.Scene {
   constructor() { super('Workshop'); }
+  preload() { this.load.image('booster', 'assets/booster.png'); }
   create() {
     this.cameras.main.setBackgroundColor('#eee8da');
     this.design = (this.registry.get('design') ?? starterDesign).map(part => ({ ...part }));
@@ -14,6 +15,7 @@ export class WorkshopScene extends Phaser.Scene {
     this.selectedType = 'frame';
     const grid = this.add.graphics();
     this.art = this.add.graphics();
+    this.boosterSprites = [];
     this.origin = { x: 0, y: 0 };
     this.message = this.add.text(20, 122, '', {
       color: '#263f36', fontFamily: 'system-ui, sans-serif', fontSize: '15px',
@@ -139,13 +141,15 @@ export class WorkshopScene extends Phaser.Scene {
   drawDesign() {
     if (!this.art || !this.origin) return;
     this.art.clear();
+    this.boosterSprites.forEach(sprite => sprite.destroy());
+    this.boosterSprites = [];
     for (const part of this.design) {
       const x = this.origin.x + part.x * config.gridSize;
       const y = this.origin.y + part.y * config.gridSize;
       if (part.type === 'wheel') {
         this.art.fillStyle(parts.wheel.color).fillCircle(x, y, config.wheelRadius);
       } else if (part.type === 'booster') {
-        this.art.fillStyle(parts.booster.color).fillRect(x - config.gridSize * 0.32, y - config.gridSize * 0.2, config.gridSize * 0.64, config.gridSize * 0.4);
+        this.boosterSprites.push(this.add.image(x, y, 'booster').setDisplaySize(config.gridSize * 1.55, config.gridSize * 1.4).setDepth(1));
       } else {
         this.art.fillStyle(parts.frame.color).fillRect(x - config.gridSize / 2 + 2, y - config.gridSize / 2 + 2, config.gridSize - 4, config.gridSize - 4);
       }

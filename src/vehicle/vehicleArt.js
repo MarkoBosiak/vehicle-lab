@@ -2,25 +2,16 @@ import { config } from '../config.js';
 
 // Rendering stays separate from the important physics and design data.
 export function loadVehicleArt(scene) {
-  for (const name of ['frame', 'wheel', 'desert-background']) {
+  for (const name of ['frame', 'wheel', 'booster', 'desert-background']) {
     if (!scene.textures.exists(name)) scene.load.image(name, `assets/${name}.png`);
   }
 }
 
 export function createVehicleArt(scene, vehicle) {
-  const boosters = vehicle.boosterOffsets.map(() => {
-    const body = scene.add.rectangle(0, 0, config.gridSize * 0.62, config.gridSize * 0.46, 0xe8753f).setStrokeStyle(3, 0x713b2b);
-    const nozzle = scene.add.rectangle(0, 0, config.gridSize * 0.22, config.gridSize * 0.3, 0x48515b).setStrokeStyle(2, 0x202832);
-    const core = scene.add.rectangle(0, 0, config.gridSize * 0.16, config.gridSize * 0.12, 0xffd166);
-    const container = scene.add.container(0, 0, [body, nozzle, core]);
-    nozzle.setPosition(-config.gridSize * 0.32, 0);
-    core.setPosition(config.gridSize * 0.08, 0);
-    return container;
-  });
   return {
     frames: vehicle.blockOffsets.map(() => scene.add.image(0, 0, 'frame').setDisplaySize(config.gridSize * 1.22, config.gridSize * 1.22)),
     wheels: vehicle.wheels.map(() => scene.add.image(0, 0, 'wheel').setDisplaySize(config.wheelRadius * 2.04, config.wheelRadius * 2.04)),
-    boosters,
+    boosters: vehicle.boosterOffsets.map(() => scene.add.image(0, 0, 'booster').setDisplaySize(config.gridSize * 1.55, config.gridSize * 1.4)),
   };
 }
 
