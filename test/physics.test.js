@@ -13,7 +13,7 @@ const Engine = require(base + 'core/Engine.js');
 const Composite = require(base + 'body/Composite.js');
 const Constraint = require(base + 'constraint/Constraint.js');
 
-function makeSimulation() {
+function makeSimulation(design = starterDesign) {
   const engine = Engine.create({ gravity: { y: config.gravity }, positionIterations: 10, velocityIterations: 8 });
   const add = object => { Composite.add(engine.world, object); return object; };
   add(Bodies.rectangle(1700, 580, 3400, 80, { isStatic: true, friction: 0.9 }));
@@ -25,8 +25,15 @@ function makeSimulation() {
       constraint: (bodyA, bodyB, length, stiffness, options) => add(Constraint.create({ ...options, bodyA, bodyB, length, stiffness })),
     },
   } };
-  return { engine, vehicle: createVehicle(scene, starterDesign) };
+  return { engine, vehicle: createVehicle(scene, design) };
 }
+
+test('booster is included as a collision part on the vehicle body', () => {
+  const design = [...starterDesign, { type: 'booster', x: 0, y: -1 }];
+  const { vehicle } = makeSimulation(design);
+  assert.equal(vehicle.boosterOffsets.length, 1);
+  assert.equal(vehicle.chassis.parts.length, 5); // Compound root, three frames, and booster hitbox.
+});
 
 test('idle buggy settles on the floor without spinning or launching itself', () => {
   const { engine, vehicle } = makeSimulation();

@@ -14,7 +14,14 @@ export function createVehicle(scene, design, origin = config.spawn) {
     config.gridSize, config.gridSize,
     { density: 0.002, friction: 0.6, collisionFilter: { group } },
   ));
-  const chassis = Body.create({ parts: blocks, friction: 0.6, collisionFilter: { group } });
+  const boosterParts = design.filter(part => part.type === 'booster');
+  const boosterBodies = boosterParts.map(part => Bodies.rectangle(
+    origin.x + part.x * config.gridSize,
+    origin.y + part.y * config.gridSize,
+    config.gridSize * 0.8, config.gridSize * 0.7,
+    { density: 0.001, friction: 0.6, collisionFilter: { group } },
+  ));
+  const chassis = Body.create({ parts: [...blocks, ...boosterBodies], friction: 0.6, collisionFilter: { group } });
   scene.matter.world.add(chassis);
   // Compound bodies use their center of mass as their local origin.
   const blockOffsets = blocks.map(block => ({ x: block.position.x - chassis.position.x, y: block.position.y - chassis.position.y }));
@@ -33,9 +40,6 @@ export function createVehicle(scene, design, origin = config.spawn) {
     });
     return wheel;
   });
-  const boosterOffsets = design.filter(part => part.type === 'booster').map(part => ({
-    x: part.x * config.gridSize - (chassis.position.x - origin.x),
-    y: part.y * config.gridSize - (chassis.position.y - origin.y),
-  }));
+  const boosterOffsets = boosterBodies.map(body => ({ x: body.position.x - chassis.position.x, y: body.position.y - chassis.position.y }));
   return { chassis, wheels, blockOffsets, boosterOffsets };
 }
