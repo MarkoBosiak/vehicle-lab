@@ -31,6 +31,7 @@ export class DriveScene extends Phaser.Scene {
     this.boosterFill = document.querySelector('#booster-energy-fill');
     this.driveTimer = document.querySelector('#drive-timer');
     this.elapsedDriveTime = 0;
+    this.driveTimerStarted = false;
     this.driveTimer.hidden = false;
     this.updateDriveTimer();
     this.boosterMeter.hidden = false;
@@ -44,7 +45,10 @@ export class DriveScene extends Phaser.Scene {
   }
 
   update(_time, delta) {
-    this.elapsedDriveTime += delta;
+    if (this.keys.left.isDown || this.keys.right.isDown || this.keys.arrowLeft.isDown || this.keys.arrowRight.isDown || this.keys.boost.isDown) {
+      this.driveTimerStarted = true;
+    }
+    if (this.driveTimerStarted) this.elapsedDriveTime += delta;
     this.updateDriveTimer();
     const { Body } = Phaser.Physics.Matter.Matter;
     if (Phaser.Input.Keyboard.JustDown(this.keys.reset)) { this.scene.restart(); return; }
