@@ -29,9 +29,10 @@ function makeSimulation(design = starterDesign) {
 }
 
 test('booster is included as a collision part on the vehicle body', () => {
-  const design = [...starterDesign, { type: 'booster', x: 0, y: -1 }];
+  const design = [...starterDesign, { type: 'booster', x: 2, y: 0 }];
   const { vehicle } = makeSimulation(design);
   assert.equal(vehicle.boosterOffsets.length, 1);
+  assert.equal(vehicle.boosterOffsets[0].rotation, Math.PI);
   assert.equal(vehicle.chassis.parts.length, 5); // Compound root, three frames, and booster hitbox.
 });
 

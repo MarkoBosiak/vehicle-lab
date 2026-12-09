@@ -40,6 +40,10 @@ export function createVehicle(scene, design, origin = config.spawn) {
     });
     return wheel;
   });
-  const boosterOffsets = boosterBodies.map(body => ({ x: body.position.x - chassis.position.x, y: body.position.y - chassis.position.y }));
+  const boosterOffsets = boosterBodies.map((body, index) => ({
+    x: body.position.x - chassis.position.x,
+    y: body.position.y - chassis.position.y,
+    rotation: boosterParts[index].x > 0 ? Math.PI : 0,
+  }));
   return { chassis, wheels, blockOffsets, boosterOffsets };
 }
