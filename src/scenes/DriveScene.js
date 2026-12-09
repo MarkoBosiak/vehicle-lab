@@ -63,7 +63,7 @@ export class DriveScene extends Phaser.Scene {
     if (!this.boosterMeter) return;
     const ratio = Phaser.Math.Clamp(this.boosterCharge / config.boosterPower, 0, 1);
     const energy = Math.round(ratio * 100);
-    this.boosterLabel.textContent = `Booster energy: ${energy}%`;
+    this.boosterLabel.textContent = `Booster: ${this.boosterCharge.toFixed(1)}s · ${energy}%`;
     this.boosterFill.style.width = `${energy}%`;
   }
 }
