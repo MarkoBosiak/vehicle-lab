@@ -29,14 +29,23 @@ export class DriveScene extends Phaser.Scene {
     this.boosterMeter = document.querySelector('#booster-energy');
     this.boosterLabel = document.querySelector('#booster-energy-label');
     this.boosterFill = document.querySelector('#booster-energy-fill');
+    this.driveTimer = document.querySelector('#drive-timer');
+    this.elapsedDriveTime = 0;
+    this.driveTimer.hidden = false;
+    this.updateDriveTimer();
     this.boosterMeter.hidden = false;
     this.drawBoosterMeter();
-    this.events.once('shutdown', () => { this.boosterMeter.hidden = true; });
+    this.events.once('shutdown', () => {
+      this.boosterMeter.hidden = true;
+      this.driveTimer.hidden = true;
+    });
     this.cameras.main.setBounds(0, -240, trackWidth, 840);
     updateVehicleArt(this.art, this.vehicle);
   }
 
   update(_time, delta) {
+    this.elapsedDriveTime += delta;
+    this.updateDriveTimer();
     const { Body } = Phaser.Physics.Matter.Matter;
     if (Phaser.Input.Keyboard.JustDown(this.keys.reset)) { this.scene.restart(); return; }
     const { chassis, wheels } = this.vehicle;
@@ -63,7 +72,14 @@ export class DriveScene extends Phaser.Scene {
     if (!this.boosterMeter) return;
     const ratio = Phaser.Math.Clamp(this.boosterCharge / config.boosterPower, 0, 1);
     const energy = Math.round(ratio * 100);
-    this.boosterLabel.textContent = `Booster: ${this.boosterCharge.toFixed(1)}s · ${energy}%`;
+    this.boosterLabel.textContent = `Booster energy: ${energy}%`;
     this.boosterFill.style.width = `${energy}%`;
+  }
+
+  updateDriveTimer() {
+    const totalSeconds = Math.floor(this.elapsedDriveTime / 1000);
+    const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+    const seconds = (totalSeconds % 60).toString().padStart(2, '0');
+    this.driveTimer.textContent = `${minutes}:${seconds}`;
   }
 }

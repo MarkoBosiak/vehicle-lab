@@ -14,5 +14,7 @@ button:focus-visible { outline: 3px solid #b46a3c; outline-offset: 2px; }
 #booster-energy[hidden] { display: none; }
 .booster-energy-track { height: 18px; margin-top: 6px; overflow: hidden; border: 1px solid #263f36; border-radius: 5px; background: #ded8cb; }
 #booster-energy-fill { width: 0; height: 100%; background: #fe795d; transition: width 100ms linear; }
+#drive-timer { position: fixed; z-index: 3; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); padding: 10px 14px; border: 1px solid #6f665533; border-radius: 8px; background: #fff9e9e8; box-shadow: 0 3px 12px #50391b25; color: #263f36; font: 700 18px/1.2 ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+#drive-timer[hidden] { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 500px) { button { padding: 10px 12px; } .controls { font-size: 11px; } }
