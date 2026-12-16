@@ -18,8 +18,7 @@ This is a beginner-friendly 2D vehicle-building game starter.
 
 ## GitHub workflow
 
-- Before coding, check GitHub for updates to the current branch.
-- If upstream changes exist, integrate them safely without losing local work. Preserve uncommitted changes with a reviewable approach such as a temporary stash or commit, resolve conflicts carefully, and verify the worktree afterward.
-- After the requested changes are complete and both tests and the build pass, commit and push the completed changes to GitHub.
+- Before every coding task, inspect the worktree, fetch GitHub updates, and safely pull the latest code before editing. If local changes exist, preserve them first with a commit or a named stash, then pull with fast-forward when possible and restore the preserved work. Never discard local changes to make the pull succeed; stop and explain any conflict that cannot be resolved safely.
+- After each coding task, run the tests and production build. When both pass, commit the requested changes and push them to GitHub.
 - Never force-push, commit secrets, local environment files, or generated build output.
 - Verify that each push succeeded by checking the remote branch and report any blocker clearly.
