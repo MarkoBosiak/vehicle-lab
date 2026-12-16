@@ -60,10 +60,10 @@ function switchScene(key) {
     button.setAttribute('aria-pressed', String(key === scene));
   }
   const driveActive = key === 'Drive';
-  for (const id of ['build-track', 'erase-track', 'clear-track']) {
+  for (const id of ['build-track', 'erase-track', 'clear-track', 'camera-follow']) {
     const button = document.querySelector(`#${id}`);
     button.hidden = !driveActive;
-    button.setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-pressed', id === 'camera-follow' ? 'true' : 'false');
   }
   document.querySelector('#status').textContent = key === 'Drive'
     ? 'Take the buggy for a test drive, or open your workshop.'
@@ -72,6 +72,10 @@ function switchScene(key) {
 
 document.querySelector('#drive').onclick = () => switchScene('Drive');
 document.querySelector('#workshop').onclick = () => switchScene('Workshop');
+document.querySelector('#camera-follow').onclick = () => {
+  game.scene.getScene('Drive').toggleCameraFollow();
+  document.querySelector('#game').focus({ preventScroll: true });
+};
 function selectTrackMode(mode) {
   game.scene.getScene('Drive').toggleTrackMode(mode);
   document.querySelector('#game').focus({ preventScroll: true });

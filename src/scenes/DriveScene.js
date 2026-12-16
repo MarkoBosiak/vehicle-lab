@@ -25,6 +25,8 @@ export class DriveScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.scale.off('resize', resize));
     this.trackLines = this.loadTrackLines();
     this.customTrack = createCustomTrack(this, this.trackLines);
+    this.cameraFollow = true;
+    document.querySelector('#camera-follow').setAttribute('aria-pressed', 'true');
     this.trackMode = null;
     this.lastTrackPoint = null;
     this.trackStrokeChanged = false;
@@ -94,7 +96,7 @@ export class DriveScene extends Phaser.Scene {
       this.boosterCharge = Math.max(0, this.boosterCharge - delta / 1000);
       this.drawBoosterMeter();
     }
-    this.cameras.main.centerOn(chassis.position.x + 180, Math.min(350, chassis.position.y - 100));
+    if (this.cameraFollow) this.cameras.main.centerOn(chassis.position.x + 180, Math.min(350, chassis.position.y - 100));
     updateVehicleArt(this.art, this.vehicle);
   }
 
@@ -113,6 +115,11 @@ export class DriveScene extends Phaser.Scene {
       const button = document.querySelector(`#${id}`);
       button.setAttribute('aria-pressed', String(this.trackMode === buttonMode));
     }
+  }
+
+  toggleCameraFollow() {
+    this.cameraFollow = !this.cameraFollow;
+    document.querySelector('#camera-follow').setAttribute('aria-pressed', String(this.cameraFollow));
   }
 
   toggleTrackMode(mode) {
