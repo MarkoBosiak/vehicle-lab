@@ -3,12 +3,22 @@ import { config } from '../config.js';
 import { parts, starterDesign } from '../vehicle/parts.js';
 import { designCost } from '../vehicle/design.js';
 
+const garageStorageKey = 'vehicle-lab-garage';
+
 // Workshop scaffold. Keep editable designs as plain data.
 export class WorkshopScene extends Phaser.Scene {
   constructor() { super('Workshop'); }
   create() {
     this.cameras.main.setBackgroundColor('#eee8da');
     this.design = (this.registry.get('design') ?? starterDesign).map(part => ({ ...part }));
+    this.garageSlots = this.loadGarageSlots();
+    if (!this.garageSlots) {
+      this.garageSlots = [this.copyDesign(this.design), null, null, null, null];
+      this.storeGarageSlots();
+    }
+    this.activeGarageSlot = 0;
+    this.design = this.garageSlots[0] ? this.copyDesign(this.garageSlots[0]) : this.design;
+    this.registry.set('design', this.copyDesign(this.design));
     this.undoStack = [];
     this.redoStack = [];
     this.selectedType = 'frame';
@@ -20,8 +30,8 @@ export class WorkshopScene extends Phaser.Scene {
       backgroundColor: '#fff9e9', padding: { x: 10, y: 7 },
     }).setDepth(2);
 
-    const makeButton = (type, x, label) => {
-      const button = this.add.text(x, 70, label, {
+    const makeButton = (type, x, label, y = 70) => {
+      const button = this.add.text(x, y, label, {
         color: '#263f36', fontFamily: 'system-ui, sans-serif', fontSize: '15px',
         fontStyle: 'bold', backgroundColor: '#fff9e9', padding: { x: 14, y: 10 },
       }).setOrigin(0, 0).setDepth(2).setInteractive({ useHandCursor: true });
@@ -51,6 +61,14 @@ export class WorkshopScene extends Phaser.Scene {
       this.selectedType = 'frame';
       this.applyDesign([]);
     });
+    this.garageButtons = Array.from({ length: 5 }, (_, index) => {
+      const button = makeButton(`garage-${index}`, 20 + index * 112, '', 165);
+      button.on('pointerdown', () => this.selectGarageSlot(index));
+      return button;
+    });
+    this.saveGarageButton = makeButton('save-garage', 590, 'Save', 165);
+    this.saveGarageButton.on('pointerdown', () => this.saveGarageSlot());
+    this.refreshGarageButtons();
 
     const resize = ({ width, height }) => {
       grid.clear().lineStyle(1, 0xd8d1c0);
@@ -76,6 +94,63 @@ export class WorkshopScene extends Phaser.Scene {
     this.message.setText(`Selected: ${this.selectedType} | Parts: ${this.design.length} | Cost: ${designCost(this.design)} / ${config.budget}`);
     this.undoButton.setAlpha(this.undoStack.length ? 1 : 0.5);
     this.redoButton.setAlpha(this.redoStack.length ? 1 : 0.5);
+  }
+
+  copyDesign(design) {
+    return design.map(part => ({ ...part }));
+  }
+
+  loadGarageSlots() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(garageStorageKey));
+      return Array.isArray(saved) && saved.length === 5
+        ? saved.map(design => Array.isArray(design) ? this.copyDesign(design) : null)
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  storeGarageSlots() {
+    try {
+      localStorage.setItem(garageStorageKey, JSON.stringify(this.garageSlots));
+      return true;
+    } catch {
+      this.message.setText('Could not save garage. Browser storage may be unavailable.');
+      return false;
+    }
+  }
+
+  refreshGarageButtons() {
+    this.garageButtons.forEach((button, index) => {
+      const design = this.garageSlots[index];
+      button.setText(`Slot ${index + 1} ${design?.length ? `(${design.length})` : '(Empty)'}`);
+      button.setBackgroundColor(index === this.activeGarageSlot ? '#e9bd50' : '#fff9e9');
+    });
+  }
+
+  selectGarageSlot(index) {
+    if (index === this.activeGarageSlot) return;
+    this.garageSlots[this.activeGarageSlot] = this.design.length ? this.copyDesign(this.design) : null;
+    if (!this.storeGarageSlots()) return;
+    this.activeGarageSlot = index;
+    this.design = this.garageSlots[index] ? this.copyDesign(this.garageSlots[index]) : [];
+    this.undoStack = [];
+    this.redoStack = [];
+    this.registry.set('design', this.copyDesign(this.design));
+    this.drawDesign();
+    this.updateControls();
+    this.refreshGarageButtons();
+  }
+
+  saveGarageSlot() {
+    this.garageSlots[this.activeGarageSlot] = this.design.length ? this.copyDesign(this.design) : null;
+    if (this.storeGarageSlots()) {
+      this.refreshGarageButtons();
+      this.message.setText(this.design.length
+        ? `Saved car to slot ${this.activeGarageSlot + 1}.`
+        : `Slot ${this.activeGarageSlot + 1} is empty.`);
+    }
   }
 
   applyDesign(design) {
