@@ -4,6 +4,7 @@ import { config } from './config.js';
 import { DriveScene } from './scenes/DriveScene.js';
 import { WorkshopScene } from './scenes/WorkshopScene.js';
 import { validateDesign } from './vehicle/design.js';
+import { playSound, unlockAudio } from './audio.js';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -72,16 +73,19 @@ function switchScene(key) {
 document.querySelector('#drive').onclick = () => switchScene('Drive');
 document.querySelector('#workshop').onclick = () => switchScene('Workshop');
 function selectTrackMode(mode) {
-  game.scene.getScene('Drive').setTrackMode(mode);
+  game.scene.getScene('Drive').toggleTrackMode(mode);
   document.querySelector('#game').focus({ preventScroll: true });
 }
 document.querySelector('#build-track').onclick = () => selectTrackMode('build');
 document.querySelector('#erase-track').onclick = () => selectTrackMode('erase');
 document.querySelector('#clear-track').onclick = () => {
+  playSound('clear');
   game.scene.getScene('Drive').clearTrack();
-  game.scene.getScene('Drive').setTrackMode(null);
+  game.scene.getScene('Drive').setTrackMode('build');
   document.querySelector('#game').focus({ preventScroll: true });
 };
+window.addEventListener('pointerdown', unlockAudio);
+window.addEventListener('keydown', unlockAudio);
 // Prevent page scrolling while driving, but preserve normal keyboard navigation elsewhere.
 document.querySelector('#game').addEventListener('keydown', event => {
   if (['ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();

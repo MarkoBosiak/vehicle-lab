@@ -11,6 +11,7 @@ export function drawTrackLine(graphics, line) {
   const startX = config.spawn.x + line.x1, startY = config.spawn.y + line.y1;
   const endX = config.spawn.x + line.x2, endY = config.spawn.y + line.y2;
   graphics.lineStyle(14, config.trackColor).lineBetween(startX, startY, endX, endY);
+  graphics.fillStyle(config.trackColor).fillCircle(startX, startY, 7).fillCircle(endX, endY, 7);
   graphics.lineStyle(3, 0xe9b86c).lineBetween(startX, startY - 4, endX, endY - 4);
 }
 

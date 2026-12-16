@@ -5,6 +5,7 @@ import { createVehicle } from '../vehicle/createVehicle.js';
 import { applyBoost } from '../vehicle/boost.js';
 import { addTrackLine, createCustomTrack, drawGround, drawTrackLine } from '../tracks/testTrack.js';
 import { loadVehicleArt, createVehicleArt, updateVehicleArt } from '../vehicle/vehicleArt.js';
+import { playSound } from '../audio.js';
 
 export class DriveScene extends Phaser.Scene {
   constructor() { super('Drive'); }
@@ -31,6 +32,7 @@ export class DriveScene extends Phaser.Scene {
       if (!this.trackMode) return;
       this.lastTrackPoint = null;
       this.trackStrokeChanged = false;
+      playSound(this.trackMode === 'build' ? 'track' : 'erase');
       this.drawTrackLine(pointer);
     };
     this.trackMoveHandler = pointer => {
@@ -87,6 +89,7 @@ export class DriveScene extends Phaser.Scene {
       ));
     }
     if (this.keys.boost.isDown && this.boosterCharge > 0) {
+      if (Phaser.Input.Keyboard.JustDown(this.keys.boost)) playSound('boost');
       applyBoost(chassis, config.boosterForce);
       this.boosterCharge = Math.max(0, this.boosterCharge - delta / 1000);
       this.drawBoosterMeter();
@@ -105,11 +108,15 @@ export class DriveScene extends Phaser.Scene {
 
   setTrackMode(mode) {
     this.finishTrackStroke();
-    this.trackMode = this.trackMode === mode ? null : mode;
+    this.trackMode = mode;
     for (const [id, buttonMode] of [['build-track', 'build'], ['erase-track', 'erase']]) {
       const button = document.querySelector(`#${id}`);
       button.setAttribute('aria-pressed', String(this.trackMode === buttonMode));
     }
+  }
+
+  toggleTrackMode(mode) {
+    this.setTrackMode(this.trackMode === mode ? null : mode);
   }
 
   loadTrackLines() {
@@ -141,7 +148,7 @@ export class DriveScene extends Phaser.Scene {
     }
 
     const distance = Math.hypot(point.x - this.lastTrackPoint.x, point.y - this.lastTrackPoint.y);
-    const steps = Math.ceil(distance / 12);
+      const steps = Math.ceil(distance / 8);
     for (let step = 1; step <= steps; step++) {
       const nextPoint = {
         x: this.lastTrackPoint.x + (point.x - this.lastTrackPoint.x) * step / steps,
