@@ -66,6 +66,7 @@ export class WorkshopScene extends Phaser.Scene {
       button.on('pointerdown', () => this.selectGarageSlot(index));
       return button;
     });
+    this.garagePreviewGraphics = this.add.graphics().setDepth(2);
     this.saveGarageButton = makeButton('save-garage', 780, 'Save', 165);
     this.saveGarageButton.on('pointerdown', () => this.saveGarageSlot());
     this.refreshGarageButtons();
@@ -123,9 +124,35 @@ export class WorkshopScene extends Phaser.Scene {
 
   refreshGarageButtons() {
     this.garageButtons.forEach((button, index) => {
-      const design = this.garageSlots[index];
-      button.setText(`Slot ${index + 1} ${design?.length ? `(${design.length})` : '(Empty)'}`);
+      button.setText(`Slot ${index + 1}`);
       button.setBackgroundColor(index === this.activeGarageSlot ? '#e9bd50' : '#fff9e9');
+    });
+    this.drawGaragePreviews();
+  }
+
+  drawGaragePreviews() {
+    if (!this.garagePreviewGraphics) return;
+    const graphics = this.garagePreviewGraphics;
+    graphics.clear();
+    this.garageButtons.forEach((_button, index) => {
+      const design = index === this.activeGarageSlot ? this.design : this.garageSlots[index];
+      if (!design?.length) return;
+      const x = 20 + index * 145 + 55;
+      const y = 235;
+      const minX = Math.min(...design.map(part => part.x));
+      const maxX = Math.max(...design.map(part => part.x));
+      const minY = Math.min(...design.map(part => part.y));
+      const maxY = Math.max(...design.map(part => part.y));
+      const scale = Math.min(10, 96 / (maxX - minX + 1), 38 / (maxY - minY + 1));
+      graphics.fillStyle(0xfff9e9, 0.55).fillRoundedRect(x - 58, y - 28, 116, 56, 6);
+      graphics.lineStyle(2, index === this.activeGarageSlot ? 0xb46a3c : 0x9c927e).strokeRoundedRect(x - 58, y - 28, 116, 56, 6);
+      for (const part of design) {
+        const px = x + (part.x - (minX + maxX) / 2) * scale;
+        const py = y + (part.y - (minY + maxY) / 2) * scale;
+        if (part.type === 'wheel') graphics.fillStyle(parts.wheel.color).fillCircle(px, py, Math.max(2, scale * 0.34));
+        else if (part.type === 'booster') graphics.fillStyle(parts.booster.color).fillRect(px - scale * 0.4, py - scale * 0.25, scale * 0.8, scale * 0.5);
+        else graphics.fillStyle(parts.frame.color).fillRect(px - scale * 0.42, py - scale * 0.42, scale * 0.84, scale * 0.84);
+      }
     });
   }
 
@@ -225,5 +252,6 @@ export class WorkshopScene extends Phaser.Scene {
         this.art.fillStyle(parts.frame.color).fillRect(x - config.gridSize / 2 + 2, y - config.gridSize / 2 + 2, config.gridSize - 4, config.gridSize - 4);
       }
     }
+    this.drawGaragePreviews();
   }
 }
