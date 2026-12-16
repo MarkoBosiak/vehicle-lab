@@ -58,6 +58,12 @@ function switchScene(key) {
     const button = document.querySelector(`#${id}`);
     button.setAttribute('aria-pressed', String(key === scene));
   }
+  const driveActive = key === 'Drive';
+  for (const id of ['build-track', 'erase-track']) {
+    const button = document.querySelector(`#${id}`);
+    button.hidden = !driveActive;
+    button.setAttribute('aria-pressed', 'false');
+  }
   document.querySelector('#status').textContent = key === 'Drive'
     ? 'Take the buggy for a test drive, or open your workshop.'
     : 'Your workshop is ready for your ideas.';
@@ -65,6 +71,8 @@ function switchScene(key) {
 
 document.querySelector('#drive').onclick = () => switchScene('Drive');
 document.querySelector('#workshop').onclick = () => switchScene('Workshop');
+document.querySelector('#build-track').onclick = () => game.scene.getScene('Drive').setTrackMode('build');
+document.querySelector('#erase-track').onclick = () => game.scene.getScene('Drive').setTrackMode('erase');
 // Prevent page scrolling while driving, but preserve normal keyboard navigation elsewhere.
 document.querySelector('#game').addEventListener('keydown', event => {
   if (['ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();

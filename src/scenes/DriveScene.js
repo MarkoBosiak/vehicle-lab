@@ -3,7 +3,7 @@ import { config } from '../config.js';
 import { starterDesign } from '../vehicle/parts.js';
 import { createVehicle } from '../vehicle/createVehicle.js';
 import { applyBoost } from '../vehicle/boost.js';
-import { createCustomTrack } from '../tracks/testTrack.js';
+import { addTrackTile, createCustomTrack, drawGround, drawTrackTile, trackTileKey } from '../tracks/testTrack.js';
 import { loadVehicleArt, createVehicleArt, updateVehicleArt } from '../vehicle/vehicleArt.js';
 
 export class DriveScene extends Phaser.Scene {
@@ -22,7 +22,12 @@ export class DriveScene extends Phaser.Scene {
     resize(this.scale.gameSize);
     this.scale.on('resize', resize);
     this.events.once('shutdown', () => this.scale.off('resize', resize));
-    createCustomTrack(this, this.registry.get('track') ?? []);
+    this.trackTiles = this.loadTrackTiles();
+    this.customTrack = createCustomTrack(this, this.trackTiles);
+    this.trackMode = null;
+    this.trackPointerHandler = pointer => this.editTrackAt(pointer);
+    this.input.on('pointerdown', this.trackPointerHandler);
+    this.events.once('shutdown', () => this.input.off('pointerdown', this.trackPointerHandler));
     this.vehicle = createVehicle(this, this.registry.get('design') ?? starterDesign);
     this.art = createVehicleArt(this, this.vehicle);
     this.keys = this.input.keyboard.addKeys({ left: 'A', right: 'D', arrowLeft: 'LEFT', arrowRight: 'RIGHT', brake: 'SPACE', boost: 'SHIFT', reset: 'R' }, false);
@@ -78,6 +83,51 @@ export class DriveScene extends Phaser.Scene {
     const energy = Math.round(ratio * 100);
     this.boosterLabel.textContent = `Booster energy: ${energy}%`;
     this.boosterFill.style.width = `${energy}%`;
+  }
+
+  setTrackMode(mode) {
+    this.trackMode = this.trackMode === mode ? null : mode;
+    for (const [id, buttonMode] of [['build-track', 'build'], ['erase-track', 'erase']]) {
+      const button = document.querySelector(`#${id}`);
+      button.setAttribute('aria-pressed', String(this.trackMode === buttonMode));
+    }
+  }
+
+  loadTrackTiles() {
+    try {
+      const tiles = JSON.parse(localStorage.getItem('vehicle-lab-track'));
+      return Array.isArray(tiles) ? tiles.filter(tile => Number.isInteger(tile?.x) && Number.isInteger(tile?.y)) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  saveTrackTiles() {
+    localStorage.setItem('vehicle-lab-track', JSON.stringify(this.trackTiles));
+    this.registry.set('track', this.trackTiles.map(tile => ({ ...tile })));
+  }
+
+  editTrackAt(pointer) {
+    if (!this.trackMode) return;
+    const tile = {
+      x: Math.round((pointer.worldX - config.spawn.x) / config.gridSize),
+      y: Math.round((pointer.worldY - config.spawn.y) / config.gridSize),
+    };
+    const index = this.trackTiles.findIndex(existing => trackTileKey(existing) === trackTileKey(tile));
+    if (this.trackMode === 'build' && index < 0) {
+      this.trackTiles.push(tile);
+      this.customTrack.bodies.set(trackTileKey(tile), addTrackTile(this, tile));
+    } else if (this.trackMode === 'erase' && index >= 0) {
+      const [removed] = this.trackTiles.splice(index, 1);
+      this.matter.world.remove(this.customTrack.bodies.get(trackTileKey(removed)));
+      this.customTrack.bodies.delete(trackTileKey(removed));
+    } else {
+      return;
+    }
+    this.customTrack.graphics.clear();
+    drawGround(this.customTrack.graphics);
+    this.trackTiles.forEach(savedTile => drawTrackTile(this.customTrack.graphics, savedTile));
+    this.saveTrackTiles();
   }
 
   updateDriveTimer() {
