@@ -3,7 +3,7 @@ import { config } from '../config.js';
 import { starterDesign } from '../vehicle/parts.js';
 import { createVehicle } from '../vehicle/createVehicle.js';
 import { applyBoost } from '../vehicle/boost.js';
-import { addTrackTile, createCustomTrack, drawGround, drawTrackTile, trackTileKey } from '../tracks/testTrack.js';
+import { addTrackLine, createCustomTrack, drawGround, drawTrackLine } from '../tracks/testTrack.js';
 import { loadVehicleArt, createVehicleArt, updateVehicleArt } from '../vehicle/vehicleArt.js';
 
 export class DriveScene extends Phaser.Scene {
@@ -22,14 +22,14 @@ export class DriveScene extends Phaser.Scene {
     resize(this.scale.gameSize);
     this.scale.on('resize', resize);
     this.events.once('shutdown', () => this.scale.off('resize', resize));
-    this.trackTiles = this.loadTrackTiles();
-    this.customTrack = createCustomTrack(this, this.trackTiles);
+    this.trackLines = this.loadTrackLines();
+    this.customTrack = createCustomTrack(this, this.trackLines);
     this.trackMode = null;
-    this.lastTrackCell = null;
+    this.lastTrackPoint = null;
     this.trackStrokeChanged = false;
     this.trackPointerHandler = pointer => {
       if (!this.trackMode) return;
-      this.lastTrackCell = null;
+      this.lastTrackPoint = null;
       this.trackStrokeChanged = false;
       this.drawTrackLine(pointer);
     };
@@ -104,6 +104,7 @@ export class DriveScene extends Phaser.Scene {
   }
 
   setTrackMode(mode) {
+    this.finishTrackStroke();
     this.trackMode = this.trackMode === mode ? null : mode;
     for (const [id, buttonMode] of [['build-track', 'build'], ['erase-track', 'erase']]) {
       const button = document.querySelector(`#${id}`);
@@ -111,74 +112,87 @@ export class DriveScene extends Phaser.Scene {
     }
   }
 
-  loadTrackTiles() {
+  loadTrackLines() {
     try {
-      const tiles = JSON.parse(localStorage.getItem('vehicle-lab-track'));
-      return Array.isArray(tiles) ? tiles.filter(tile => Number.isInteger(tile?.x) && Number.isInteger(tile?.y)) : [];
+      const saved = JSON.parse(localStorage.getItem('vehicle-lab-track'));
+      if (!Array.isArray(saved)) return [];
+      return saved.flatMap(item => {
+        if ([item?.x1, item?.y1, item?.x2, item?.y2].every(Number.isFinite)) return [item];
+        if (Number.isInteger(item?.x) && Number.isInteger(item?.y)) {
+          const x = item.x * config.gridSize, y = item.y * config.gridSize;
+          return [{ x1: x - config.gridSize / 2, y1: y, x2: x + config.gridSize / 2, y2: y }];
+        }
+        return [];
+      });
     } catch {
       return [];
     }
   }
 
-  saveTrackTiles() {
-    localStorage.setItem('vehicle-lab-track', JSON.stringify(this.trackTiles));
-    this.registry.set('track', this.trackTiles.map(tile => ({ ...tile })));
+  drawTrackLine(pointer) {
+    const point = { x: pointer.worldX - config.spawn.x, y: pointer.worldY - config.spawn.y };
+    if (this.trackMode === 'erase') {
+      this.eraseTrackAt(point);
+      return;
+    }
+    if (!this.lastTrackPoint) {
+      this.lastTrackPoint = point;
+      return;
+    }
+
+    const distance = Math.hypot(point.x - this.lastTrackPoint.x, point.y - this.lastTrackPoint.y);
+    const steps = Math.ceil(distance / 12);
+    for (let step = 1; step <= steps; step++) {
+      const nextPoint = {
+        x: this.lastTrackPoint.x + (point.x - this.lastTrackPoint.x) * step / steps,
+        y: this.lastTrackPoint.y + (point.y - this.lastTrackPoint.y) * step / steps,
+      };
+      const line = { x1: this.lastTrackPoint.x, y1: this.lastTrackPoint.y, x2: nextPoint.x, y2: nextPoint.y };
+      this.trackLines.push(line);
+      this.customTrack.bodies.push(addTrackLine(this, line));
+      drawTrackLine(this.customTrack.graphics, line);
+      this.lastTrackPoint = nextPoint;
+      this.trackStrokeChanged = true;
+    }
   }
 
-  drawTrackLine(pointer) {
-    const tile = {
-      x: Math.round((pointer.worldX - config.spawn.x) / config.gridSize),
-      y: Math.round((pointer.worldY - config.spawn.y) / config.gridSize),
-    };
-    const previous = this.lastTrackCell ?? tile;
-    const steps = Math.max(Math.abs(tile.x - previous.x), Math.abs(tile.y - previous.y), 1);
-    let changed = false;
-    for (let step = 0; step <= steps; step++) {
-      const cell = {
-        x: Math.round(previous.x + (tile.x - previous.x) * step / steps),
-        y: Math.round(previous.y + (tile.y - previous.y) * step / steps),
-      };
-      changed = this.editTrackCell(cell) || changed;
+  eraseTrackAt(point) {
+    let erased = false;
+    for (let index = this.trackLines.length - 1; index >= 0; index--) {
+      const line = this.trackLines[index];
+      const dx = line.x2 - line.x1, dy = line.y2 - line.y1;
+      const lengthSquared = dx * dx + dy * dy;
+      const amount = lengthSquared ? Phaser.Math.Clamp(((point.x - line.x1) * dx + (point.y - line.y1) * dy) / lengthSquared, 0, 1) : 0;
+      const distance = Math.hypot(point.x - line.x1 - amount * dx, point.y - line.y1 - amount * dy);
+      if (distance <= 20) {
+        this.matter.world.remove(this.customTrack.bodies[index]);
+        this.trackLines.splice(index, 1);
+        this.customTrack.bodies.splice(index, 1);
+        erased = true;
+      }
     }
-    this.lastTrackCell = tile;
-    if (changed) {
+    if (erased) {
       this.trackStrokeChanged = true;
       this.redrawCustomTrack();
     }
   }
 
-  editTrackCell(tile) {
-    const index = this.trackTiles.findIndex(existing => trackTileKey(existing) === trackTileKey(tile));
-    if (this.trackMode === 'build' && index < 0) {
-      this.trackTiles.push(tile);
-      this.customTrack.bodies.set(trackTileKey(tile), addTrackTile(this, tile));
-      return true;
-    }
-    if (this.trackMode === 'erase' && index >= 0) {
-      const [removed] = this.trackTiles.splice(index, 1);
-      this.matter.world.remove(this.customTrack.bodies.get(trackTileKey(removed)));
-      this.customTrack.bodies.delete(trackTileKey(removed));
-      return true;
-    }
-    return false;
-  }
-
   redrawCustomTrack() {
     this.customTrack.graphics.clear();
     drawGround(this.customTrack.graphics);
-    this.trackTiles.forEach(savedTile => drawTrackTile(this.customTrack.graphics, savedTile));
+    this.trackLines.forEach(line => drawTrackLine(this.customTrack.graphics, line));
   }
 
   finishTrackStroke() {
-    if (this.trackStrokeChanged) this.saveTrackTiles();
+    if (this.trackStrokeChanged) this.saveTrackLines();
     this.trackStrokeChanged = false;
-    this.lastTrackCell = null;
+    this.lastTrackPoint = null;
   }
 
-  saveTrackTiles() {
+  saveTrackLines() {
     try {
-      localStorage.setItem('vehicle-lab-track', JSON.stringify(this.trackTiles));
-      this.registry.set('track', this.trackTiles.map(tile => ({ ...tile })));
+      localStorage.setItem('vehicle-lab-track', JSON.stringify(this.trackLines));
+      this.registry.set('track', this.trackLines.map(line => ({ ...line })));
     } catch {
       document.querySelector('#status').textContent = 'Could not save track in browser storage.';
     }

@@ -1,7 +1,5 @@
 import { config } from '../config.js';
 
-export const trackTileKey = tile => `${tile.x},${tile.y}`;
-
 export function drawGround(graphics) {
   const width = 10000, height = 80;
   const x = config.spawn.x, y = config.spawn.y + 140;
@@ -9,29 +7,30 @@ export function drawGround(graphics) {
   graphics.fillStyle(0xe9b86c).fillRect(x - width / 2, y - height / 2, width, 6);
 }
 
-export function drawTrackTile(graphics, tile) {
-  const x = config.spawn.x + tile.x * config.gridSize;
-  const y = config.spawn.y + tile.y * config.gridSize;
-  graphics.fillStyle(config.trackColor).fillRect(x - config.gridSize / 2, y - 6, config.gridSize, 12);
-  graphics.fillStyle(0xe9b86c).fillRect(x - config.gridSize / 2, y - 6, config.gridSize, 3);
+export function drawTrackLine(graphics, line) {
+  const startX = config.spawn.x + line.x1, startY = config.spawn.y + line.y1;
+  const endX = config.spawn.x + line.x2, endY = config.spawn.y + line.y2;
+  graphics.lineStyle(14, config.trackColor).lineBetween(startX, startY, endX, endY);
+  graphics.lineStyle(3, 0xe9b86c).lineBetween(startX, startY - 4, endX, endY - 4);
 }
 
-export function addTrackTile(scene, tile) {
-  const x = config.spawn.x + tile.x * config.gridSize;
-  const y = config.spawn.y + tile.y * config.gridSize;
-  return scene.matter.add.rectangle(x, y, config.gridSize, 12, { isStatic: true, friction: 0.9 });
+export function addTrackLine(scene, line) {
+  const startX = config.spawn.x + line.x1, startY = config.spawn.y + line.y1;
+  const endX = config.spawn.x + line.x2, endY = config.spawn.y + line.y2;
+  const length = Math.max(2, Math.hypot(endX - startX, endY - startY));
+  const angle = Math.atan2(endY - startY, endX - startX);
+  return scene.matter.add.rectangle((startX + endX) / 2, (startY + endY) / 2, length, 12, {
+    isStatic: true, friction: 0.9, angle,
+  });
 }
 
-export function createCustomTrack(scene, tiles = []) {
+export function createCustomTrack(scene, lines = []) {
   const graphics = scene.add.graphics();
   const groundWidth = 10000, groundHeight = 80;
   const groundX = config.spawn.x, groundY = config.spawn.y + 140;
   scene.matter.add.rectangle(groundX, groundY, groundWidth, groundHeight, { isStatic: true, friction: 0.9 });
   drawGround(graphics);
-  const bodies = new Map();
-  for (const tile of tiles) {
-    bodies.set(trackTileKey(tile), addTrackTile(scene, tile));
-    drawTrackTile(graphics, tile);
-  }
+  const bodies = lines.map(line => addTrackLine(scene, line));
+  lines.forEach(line => drawTrackLine(graphics, line));
   return { graphics, bodies };
 }
