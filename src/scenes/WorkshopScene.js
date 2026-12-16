@@ -62,11 +62,11 @@ export class WorkshopScene extends Phaser.Scene {
       this.applyDesign([]);
     });
     this.garageButtons = Array.from({ length: 5 }, (_, index) => {
-      const button = makeButton(`garage-${index}`, 20 + index * 125, '', 165);
+      const button = makeButton(`garage-${index}`, 20 + index * 145, '', 165);
       button.on('pointerdown', () => this.selectGarageSlot(index));
       return button;
     });
-    this.saveGarageButton = makeButton('save-garage', 660, 'Save', 165);
+    this.saveGarageButton = makeButton('save-garage', 780, 'Save', 165);
     this.saveGarageButton.on('pointerdown', () => this.saveGarageSlot());
     this.refreshGarageButtons();
 
