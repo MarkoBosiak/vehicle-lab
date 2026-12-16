@@ -59,7 +59,7 @@ function switchScene(key) {
     button.setAttribute('aria-pressed', String(key === scene));
   }
   const driveActive = key === 'Drive';
-  for (const id of ['build-track', 'erase-track']) {
+  for (const id of ['build-track', 'erase-track', 'clear-track']) {
     const button = document.querySelector(`#${id}`);
     button.hidden = !driveActive;
     button.setAttribute('aria-pressed', 'false');
@@ -77,6 +77,11 @@ function selectTrackMode(mode) {
 }
 document.querySelector('#build-track').onclick = () => selectTrackMode('build');
 document.querySelector('#erase-track').onclick = () => selectTrackMode('erase');
+document.querySelector('#clear-track').onclick = () => {
+  game.scene.getScene('Drive').clearTrack();
+  game.scene.getScene('Drive').setTrackMode(null);
+  document.querySelector('#game').focus({ preventScroll: true });
+};
 // Prevent page scrolling while driving, but preserve normal keyboard navigation elsewhere.
 document.querySelector('#game').addEventListener('keydown', event => {
   if (['ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();

@@ -177,6 +177,15 @@ export class DriveScene extends Phaser.Scene {
     }
   }
 
+  clearTrack() {
+    this.finishTrackStroke();
+    this.customTrack.bodies.forEach(body => this.matter.world.remove(body));
+    this.customTrack.bodies = [];
+    this.trackLines = [];
+    this.redrawCustomTrack();
+    this.saveTrackLines();
+  }
+
   redrawCustomTrack() {
     this.customTrack.graphics.clear();
     drawGround(this.customTrack.graphics);
