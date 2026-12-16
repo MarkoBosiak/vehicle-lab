@@ -3,7 +3,7 @@ import { config } from '../config.js';
 import { starterDesign } from '../vehicle/parts.js';
 import { createVehicle } from '../vehicle/createVehicle.js';
 import { applyBoost } from '../vehicle/boost.js';
-import { createTestTrack, trackWidth } from '../tracks/testTrack.js';
+import { createCustomTrack } from '../tracks/testTrack.js';
 import { loadVehicleArt, createVehicleArt, updateVehicleArt } from '../vehicle/vehicleArt.js';
 
 export class DriveScene extends Phaser.Scene {
@@ -22,7 +22,7 @@ export class DriveScene extends Phaser.Scene {
     resize(this.scale.gameSize);
     this.scale.on('resize', resize);
     this.events.once('shutdown', () => this.scale.off('resize', resize));
-    createTestTrack(this);
+    createCustomTrack(this, this.registry.get('track') ?? []);
     this.vehicle = createVehicle(this, this.registry.get('design') ?? starterDesign);
     this.art = createVehicleArt(this, this.vehicle);
     this.keys = this.input.keyboard.addKeys({ left: 'A', right: 'D', arrowLeft: 'LEFT', arrowRight: 'RIGHT', brake: 'SPACE', boost: 'SHIFT', reset: 'R' }, false);
@@ -41,7 +41,7 @@ export class DriveScene extends Phaser.Scene {
       this.boosterMeter.hidden = true;
       this.driveTimer.hidden = true;
     });
-    this.cameras.main.setBounds(0, -240, trackWidth, 840);
+    this.cameras.main.setBounds(-5000, -1500, 10000, 3000);
     updateVehicleArt(this.art, this.vehicle);
   }
 

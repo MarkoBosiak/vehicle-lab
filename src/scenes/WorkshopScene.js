@@ -4,6 +4,7 @@ import { parts, starterDesign } from '../vehicle/parts.js';
 import { designCost } from '../vehicle/design.js';
 
 const garageStorageKey = 'vehicle-lab-garage';
+const trackStorageKey = 'vehicle-lab-track';
 
 // Workshop scaffold. Keep editable designs as plain data.
 export class WorkshopScene extends Phaser.Scene {
@@ -19,11 +20,14 @@ export class WorkshopScene extends Phaser.Scene {
     this.activeGarageSlot = 0;
     this.design = this.garageSlots[0] ? this.copyDesign(this.garageSlots[0]) : this.design;
     this.registry.set('design', this.copyDesign(this.design));
+    this.trackTiles = this.loadTrackTiles();
+    this.registry.set('track', this.copyTrack(this.trackTiles));
     this.undoStack = [];
     this.redoStack = [];
     this.selectedType = 'frame';
     const grid = this.add.graphics();
     this.art = this.add.graphics();
+    this.trackArt = this.add.graphics().setDepth(1);
     this.origin = { x: 0, y: 0 };
     this.message = this.add.text(20, 122, '', {
       color: '#263f36', fontFamily: 'system-ui, sans-serif', fontSize: '15px',
@@ -37,7 +41,7 @@ export class WorkshopScene extends Phaser.Scene {
       }).setOrigin(0, 0).setDepth(2).setInteractive({ useHandCursor: true });
       button.on('pointerdown', (_pointer, _localX, _localY, event) => {
         event.stopPropagation();
-        if (['frame', 'wheel', 'erase', 'booster'].includes(type)) {
+        if (['frame', 'wheel', 'erase', 'booster', 'track', 'erase-track'].includes(type)) {
           this.selectedType = type;
           this.updateControls();
         }
@@ -50,6 +54,8 @@ export class WorkshopScene extends Phaser.Scene {
       makeButton('wheel', 120, 'Wheel'),
       makeButton('erase', 220, 'Erase'),
       makeButton('booster', 620, 'Booster'),
+      makeButton('track', 740, 'Track'),
+      makeButton('erase-track', 850, 'Erase Track'),
     ];
     this.undoButton = makeButton('undo', 420, 'Undo');
     this.undoButton.on('pointerdown', () => this.undo());
@@ -60,6 +66,14 @@ export class WorkshopScene extends Phaser.Scene {
       event.stopPropagation();
       this.selectedType = 'frame';
       this.applyDesign([]);
+    });
+    const clearTrackButton = makeButton('clear-track', 990, 'Clear Track');
+    clearTrackButton.on('pointerdown', (_pointer, _localX, _localY, event) => {
+      event.stopPropagation();
+      this.trackTiles = [];
+      this.saveTrackTiles();
+      this.drawTrack();
+      this.updateControls();
     });
     this.garageButtons = Array.from({ length: 5 }, (_, index) => {
       const button = makeButton(`garage-${index}`, 20 + index * 145, '', 165);
@@ -77,6 +91,7 @@ export class WorkshopScene extends Phaser.Scene {
       for (let y = 0; y < height; y += config.gridSize) grid.lineBetween(0, y, width, y);
       this.origin = { x: Math.round(width / 2 / config.gridSize) * config.gridSize, y: Math.round(height / 2 / config.gridSize) * config.gridSize };
       this.drawDesign();
+      this.drawTrack();
     };
     resize(this.scale.gameSize);
     this.scale.on('resize', resize);
@@ -92,13 +107,62 @@ export class WorkshopScene extends Phaser.Scene {
     this.buttons.forEach(button => {
       button.setBackgroundColor(button.getData('type') === this.selectedType ? '#e9bd50' : '#fff9e9');
     });
-    this.message.setText(`Selected: ${this.selectedType} | Parts: ${this.design.length} | Cost: ${designCost(this.design)} / ${config.budget}`);
+    this.message.setText(this.selectedType === 'track' || this.selectedType === 'erase-track'
+      ? `Track tool: ${this.selectedType === 'track' ? 'place' : 'erase'} | Tiles: ${this.trackTiles.length} | No budget`
+      : `Selected: ${this.selectedType} | Parts: ${this.design.length} | Cost: ${designCost(this.design)} / ${config.budget}`);
     this.undoButton.setAlpha(this.undoStack.length ? 1 : 0.5);
     this.redoButton.setAlpha(this.redoStack.length ? 1 : 0.5);
   }
 
   copyDesign(design) {
     return design.map(part => ({ ...part }));
+  }
+
+  copyTrack(tiles) {
+    return tiles.map(tile => ({ x: tile.x, y: tile.y }));
+  }
+
+  loadTrackTiles() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(trackStorageKey));
+      return Array.isArray(saved) ? saved.filter(tile => Number.isInteger(tile?.x) && Number.isInteger(tile?.y)) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  saveTrackTiles() {
+    try {
+      localStorage.setItem(trackStorageKey, JSON.stringify(this.trackTiles));
+      this.registry.set('track', this.copyTrack(this.trackTiles));
+      return true;
+    } catch {
+      this.message.setText('Could not save track. Browser storage may be unavailable.');
+      return false;
+    }
+  }
+
+  drawTrack() {
+    if (!this.trackArt || !this.origin) return;
+    this.trackArt.clear();
+    for (const tile of this.trackTiles) {
+      const x = this.origin.x + tile.x * config.gridSize;
+      const y = this.origin.y + tile.y * config.gridSize;
+      this.trackArt.fillStyle(config.trackColor).fillRect(x - config.gridSize / 2, y - 6, config.gridSize, 12);
+      this.trackArt.fillStyle(0xe9b86c).fillRect(x - config.gridSize / 2, y - 6, config.gridSize, 3);
+    }
+  }
+
+  editTrackTile(x, y) {
+    const index = this.trackTiles.findIndex(tile => tile.x === x && tile.y === y);
+    if (this.selectedType === 'track') {
+      if (index < 0) this.trackTiles.push({ x, y });
+    } else if (index >= 0) {
+      this.trackTiles.splice(index, 1);
+    }
+    this.saveTrackTiles();
+    this.drawTrack();
+    this.updateControls();
   }
 
   loadGarageSlots() {
@@ -212,6 +276,10 @@ export class WorkshopScene extends Phaser.Scene {
   placePart(pointer) {
     const x = Math.round((pointer.worldX - this.origin.x) / config.gridSize);
     const y = Math.round((pointer.worldY - this.origin.y) / config.gridSize);
+    if (this.selectedType === 'track' || this.selectedType === 'erase-track') {
+      this.editTrackTile(x, y);
+      return;
+    }
     if (this.selectedType === 'erase') {
       const nextDesign = this.design.filter(part => part.x !== x || part.y !== y);
       if (nextDesign.length === this.design.length) {
