@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { createVehicle } from '../src/vehicle/createVehicle.js';
 import { starterDesign } from '../src/vehicle/parts.js';
 import { config } from '../src/config.js';
+import { applyBoost } from '../src/vehicle/boost.js';
 
 const require = createRequire(import.meta.url);
 const base = 'phaser/src/physics/matter-js/lib/';
@@ -55,4 +56,20 @@ test('powered wheels move the attached chassis forward', () => {
   }
   assert.ok(vehicle.chassis.position.x > startX + 100);
   assert.ok(Number.isFinite(vehicle.chassis.angle));
+});
+
+test('airborne boost accelerates along the rotated nose without spinning the body', () => {
+  for (const [angle, xDirection, yDirection] of [[0, 1, 0], [-Math.PI / 2, 0, -1], [Math.PI, -1, 0]]) {
+    const engine = Engine.create({ gravity: { x: 0, y: 0 } });
+    const chassis = Bodies.rectangle(0, 0, 120, 40, { frictionAir: 0 });
+    Body.setAngle(chassis, angle);
+    Composite.add(engine.world, chassis);
+    applyBoost(chassis, config.boosterForce);
+    Engine.update(engine, 1000 / 60);
+    if (xDirection) assert.ok(chassis.velocity.x * xDirection > 0);
+    else assert.ok(Math.abs(chassis.velocity.x) < 1e-8);
+    if (yDirection) assert.ok(chassis.velocity.y * yDirection > 0);
+    else assert.ok(Math.abs(chassis.velocity.y) < 1e-8);
+    assert.ok(Math.abs(chassis.angularVelocity) < 1e-8);
+  }
 });

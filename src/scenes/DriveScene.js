@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { config } from '../config.js';
 import { starterDesign } from '../vehicle/parts.js';
 import { createVehicle } from '../vehicle/createVehicle.js';
+import { applyBoost } from '../vehicle/boost.js';
 import { createTestTrack, trackWidth } from '../tracks/testTrack.js';
 import { loadVehicleArt, createVehicleArt, updateVehicleArt } from '../vehicle/vehicleArt.js';
 
@@ -63,8 +64,7 @@ export class DriveScene extends Phaser.Scene {
       ));
     }
     if (this.keys.boost.isDown && this.boosterCharge > 0) {
-      const boostDirection = direction || (chassis.velocity.x < 0 ? -1 : 1);
-      chassis.force.x += boostDirection * config.boosterForce;
+      applyBoost(chassis, config.boosterForce);
       this.boosterCharge = Math.max(0, this.boosterCharge - delta / 1000);
       this.drawBoosterMeter();
     }

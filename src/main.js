@@ -17,6 +17,27 @@ const game = new Phaser.Game({
 });
 
 let activeScene = 'Drive';
+const status = document.querySelector('#status');
+
+function showDriveError(error) {
+  status.textContent = `Cannot drive yet: ${error}`;
+  status.classList.remove('sr-only');
+  status.classList.add('drive-error');
+}
+
+function clearDriveError() {
+  status.classList.remove('drive-error');
+  status.classList.add('sr-only');
+  status.textContent = '';
+}
+
+// Recheck visible feedback as the student repairs or undoes a design.
+game.registry.events.on('changedata-design', (_registry, design) => {
+  if (!status.classList.contains('drive-error')) return;
+  const error = validateDesign(design);
+  if (error) showDriveError(error);
+  else clearDriveError();
+});
 
 function switchScene(key) {
   // Return keyboard input to the game: Space must brake, not click a focused tab.
@@ -25,10 +46,11 @@ function switchScene(key) {
   if (key === 'Drive') {
     const error = validateDesign(game.registry.get('design') ?? undefined);
     if (error) {
-      document.querySelector('#status').textContent = `Cannot drive yet: ${error}`;
+      showDriveError(error);
       return;
     }
   }
+  clearDriveError();
   game.scene.stop(activeScene);
   game.scene.start(key);
   activeScene = key;
