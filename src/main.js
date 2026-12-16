@@ -71,8 +71,12 @@ function switchScene(key) {
 
 document.querySelector('#drive').onclick = () => switchScene('Drive');
 document.querySelector('#workshop').onclick = () => switchScene('Workshop');
-document.querySelector('#build-track').onclick = () => game.scene.getScene('Drive').setTrackMode('build');
-document.querySelector('#erase-track').onclick = () => game.scene.getScene('Drive').setTrackMode('erase');
+function selectTrackMode(mode) {
+  game.scene.getScene('Drive').setTrackMode(mode);
+  document.querySelector('#game').focus({ preventScroll: true });
+}
+document.querySelector('#build-track').onclick = () => selectTrackMode('build');
+document.querySelector('#erase-track').onclick = () => selectTrackMode('erase');
 // Prevent page scrolling while driving, but preserve normal keyboard navigation elsewhere.
 document.querySelector('#game').addEventListener('keydown', event => {
   if (['ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();
