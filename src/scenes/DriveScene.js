@@ -31,16 +31,35 @@ export class DriveScene extends Phaser.Scene {
     this.lastTrackPoint = null;
     this.trackStrokeChanged = false;
     this.trackPointerHandler = pointer => {
-      if (!this.trackMode) return;
-      this.lastTrackPoint = null;
-      this.trackStrokeChanged = false;
-      playSound(this.trackMode === 'build' ? 'track' : 'erase');
-      this.drawTrackLine(pointer);
+      if (this.trackMode) {
+        this.lastTrackPoint = null;
+        this.trackStrokeChanged = false;
+        playSound(this.trackMode === 'build' ? 'track' : 'erase');
+        this.drawTrackLine(pointer);
+      } else if (!this.cameraFollow) {
+        this.cameraDrag = { id: pointer.id, x: pointer.x, y: pointer.y };
+        this.game.canvas.style.cursor = 'grabbing';
+      }
     };
     this.trackMoveHandler = pointer => {
-      if (pointer.isDown && this.trackMode) this.drawTrackLine(pointer);
+      if (!pointer.isDown) return;
+      if (this.trackMode) {
+        this.drawTrackLine(pointer);
+      } else if (this.cameraDrag?.id === pointer.id && !this.cameraFollow) {
+        const zoom = this.cameras.main.zoom;
+        this.cameras.main.scrollX -= (pointer.x - this.cameraDrag.x) / zoom;
+        this.cameras.main.scrollY -= (pointer.y - this.cameraDrag.y) / zoom;
+        this.cameraDrag.x = pointer.x;
+        this.cameraDrag.y = pointer.y;
+      }
     };
-    this.trackUpHandler = () => this.finishTrackStroke();
+    this.trackUpHandler = pointer => {
+      this.finishTrackStroke();
+      if (this.cameraDrag?.id === pointer.id) {
+        this.cameraDrag = null;
+        this.game.canvas.style.cursor = this.cameraFollow ? 'default' : 'grab';
+      }
+    };
     this.input.on('pointerdown', this.trackPointerHandler);
     this.input.on('pointermove', this.trackMoveHandler);
     this.input.on('pointerup', this.trackUpHandler);
@@ -49,6 +68,7 @@ export class DriveScene extends Phaser.Scene {
       this.input.off('pointerdown', this.trackPointerHandler);
       this.input.off('pointermove', this.trackMoveHandler);
       this.input.off('pointerup', this.trackUpHandler);
+      this.game.canvas.style.cursor = 'default';
     });
     this.vehicle = createVehicle(this, this.registry.get('design') ?? starterDesign);
     this.art = createVehicleArt(this, this.vehicle);
@@ -110,6 +130,7 @@ export class DriveScene extends Phaser.Scene {
 
   setTrackMode(mode) {
     this.finishTrackStroke();
+    this.cameraDrag = null;
     this.trackMode = mode;
     for (const [id, buttonMode] of [['build-track', 'build'], ['erase-track', 'erase']]) {
       const button = document.querySelector(`#${id}`);
@@ -119,6 +140,8 @@ export class DriveScene extends Phaser.Scene {
 
   toggleCameraFollow() {
     this.cameraFollow = !this.cameraFollow;
+    this.cameraDrag = null;
+    this.game.canvas.style.cursor = this.cameraFollow ? 'default' : 'grab';
     document.querySelector('#camera-follow').setAttribute('aria-pressed', String(this.cameraFollow));
   }
 
